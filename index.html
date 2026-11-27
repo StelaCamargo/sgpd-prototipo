@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SGPD Protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an internal corporate tool that looks shipped
+   IDEA the SGPD web app itself, as employees would use it on day one
+   PICTURE the working app shell: header, profile switcher, side nav, live screens
+   COLOUR white ground, deep green #00463c header, lime #e6f5c8 highlights, coral #ff6f59 for late/refused
+   TYPE Inter Tight 700 titles + Inter text
+   LAYOUT header + side nav + main on laptop; nav becomes a wrapping row on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1412);--panel:light-dark(#f3f6f3,#15201c);--ink:light-dark(#14211d,#e7efe9);--muted:light-dark(#56665f,#9cb0a7);--line:light-dark(#dbe3de,#26352f);--green:light-dark(#00463c,#0d6b5c);--lime:#e6f5c8;--coral:#ff6f59;--focus:light-dark(#0b6bcb,#7cc4ff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,3vw,34px)}
+h2{font-size:20px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.top{background:var(--green);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px max(16px,2vw)}
+.logo{font-family:"Inter Tight";font-weight:700;font-size:20px;display:flex;align-items:center;gap:8px}
+.logo i{width:26px;height:26px;border-radius:7px;background:var(--lime);display:inline-block;position:relative}
+.logo i::after{content:"";position:absolute;inset:7px 6px;border:2.5px solid var(--green);border-radius:3px;border-top-width:6px}
+.roles{display:flex;flex-wrap:wrap;gap:4px;background:rgba(255,255,255,.12);padding:4px;border-radius:12px;margin-left:auto}
+.roles button{border:0;background:transparent;color:#fff;padding:8px 12px;border-radius:9px;min-height:40px;font-size:14px}
+.roles button.on{background:var(--lime);color:#00463c;font-weight:600}
+.who{font-size:14px;opacity:.9}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100% - 60px)}
+nav{background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+nav button{border:0;background:transparent;text-align:left;padding:11px 12px;border-radius:10px;min-height:44px;display:flex;justify-content:space-between;align-items:center;font-size:15px}
+nav button.on{background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+nav b{background:var(--coral);color:#fff;font-size:12px;border-radius:99px;padding:1px 8px}
+.note{font-size:13px;color:var(--muted);margin-top:auto;padding:12px}
+main{padding:24px max(16px,3vw) 48px}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.sub{color:var(--muted);margin:6px 0 0}
+.btn{border:1px solid var(--line);background:var(--bg);padding:10px 16px;border-radius:10px;min-height:44px;font-weight:500}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.bad{background:var(--bg);border-color:var(--coral);color:light-dark(#a1311d,#ff9a88)}
+.btn:hover{filter:brightness(.96)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.list{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:14px 16px;border-top:1px solid var(--line);background:var(--bg);width:100%;text-align:left;border-left:0;border-right:0;border-bottom:0}
+.item:first-child{border-top:0}
+.item:hover,.item.sel{background:var(--panel)}
+.item small{color:var(--muted);font-size:13px}
+.item .r{text-align:right;display:flex;flex-direction:column;align-items:end;gap:4px}
+.chip{display:inline-block;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.s-Rascunho{background:light-dark(#eceeed,#2a3330);color:light-dark(#4b5752,#c3cfca)}
+.s-Aberta{background:var(--lime);color:#00463c}
+.s-Aguardando-aprovação{background:#fff0c2;color:#6b4800}
+.s-Aguardando-informação{background:#e6eaff;color:#2b3f9e}
+.s-Em-atendimento{background:#d8efff;color:#0b4f7a}
+.s-Concluída{background:#dcf4e1;color:#17602a}
+.s-Recusada{background:#ffe1da;color:#a1311d}
+.due{font-size:13px;white-space:nowrap;color:var(--muted)}
+.due.late{color:light-dark(#b3321b,#ff9a88);font-weight:600}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.type{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg);text-align:left;min-height:110px;display:flex;flex-direction:column;gap:6px}
+.type:hover{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.type small{color:var(--muted)}
+.dep{font-size:12.5px;font-weight:600;color:light-dark(#00463c,#bfe7a0)}
+form{max-width:680px;display:grid;gap:16px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+label em{color:var(--coral);font-style:normal}
+input[type=text],input[type=number],select,textarea{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{min-height:90px;resize:vertical}
+.err input,.err textarea,.err select{border-color:var(--coral);box-shadow:0 0 0 2px color-mix(in srgb,var(--coral) 30%,transparent)}
+.msg{font-size:13px;color:light-dark(#b3321b,#ff9a88);margin-top:4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pre{background:var(--panel);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--muted)}
+.banner{border-radius:12px;padding:12px 14px;font-size:14px;background:#ffe1da;color:#7d2412;margin-bottom:12px}
+.split{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px;align-items:start}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin:14px 0;font-size:14px}
+.meta span{display:block;color:var(--muted);font-size:12.5px}
+.tl{list-style:none;padding:0;margin:8px 0 0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 12px 16px;font-size:14px}
+.tl li::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--green)}
+.tl small{color:var(--muted)}
+.chat{display:grid;gap:8px;margin:10px 0}
+.bub{background:var(--panel);border-radius:12px;padding:8px 12px;font-size:14px;max-width:90%}
+.bub.me{background:var(--lime);color:#14211d;justify-self:end}
+.bub small{display:block;opacity:.7;font-size:12px}
+.stars button{border:0;background:none;font-size:30px;line-height:1;color:var(--line);padding:4px;min-width:44px;min-height:44px}
+.stars button.on{color:#f2b100}
+.big{font-family:"Inter Tight";font-weight:700;font-size:clamp(34px,5vw,54px);line-height:1;letter-spacing:-.03em}
+.ok{max-width:620px;margin:20px auto;text-align:center}
+.ok .tick{width:72px;height:72px;border-radius:50%;background:var(--lime);margin:0 auto 14px;display:grid;place-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-family:"Inter Tight";font-size:32px;line-height:1.1}
+.kpi span{color:var(--muted);font-size:13.5px}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:18px;border-radius:5px;background:var(--green)}
+.bar i.l{background:var(--coral)}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.login{min-height:100%;display:grid;place-items:center;padding:24px 16px;background:var(--green)}
+.lbox{background:var(--bg);border-radius:18px;padding:32px;max-width:420px;width:100%}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:20}
+.modal .card{max-width:480px;width:100%}
+.toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:30;max-width:min(360px,calc(100% - 32px))}
+.toast{background:#14211d;color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;animation:in .25s ease-out}
+@keyframes in{from{transform:translateY(10px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;font-size:14px;min-height:36px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr)}nav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:8px}.note{display:none}.split,.two{grid-template-columns:minmax(0,1fr)}.roles{margin-left:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script>
+{
+const NOW=new Date('2026-11-26T15:00:00');
+const H=3600e3;
+const USERS={sol:'Marina Costa',ges:'Carlos Mendes',ate:'Rafael Lima',coo:'Juliana Rocha'};
+const ROLES=[['sol','Solicitante'],['ges','Gestor'],['ate','Atendente'],['coo','Coordenador']];
+const TYPES=[
+ {id:'acesso',nome:'Acesso a sistema',dep:'TI',sla:16,aprova:true,desc:'Liberação de acesso a ERP, CRM ou pastas de rede'},
+ {id:'equip',nome:'Suporte e equipamento',dep:'TI',sla:8,aprova:false,desc:'Notebook, impressora, e-mail ou software'},
+ {id:'compra',nome:'Compra de material',dep:'Compras',sla:40,aprova:true,valor:true,desc:'Acima de R$ 5 mil também passa pelo Financeiro'},
+ {id:'reemb',nome:'Reembolso de despesas',dep:'Financeiro',sla:24,aprova:true,valor:true,desc:'Viagens, refeições e deslocamentos'},
+ {id:'manut',nome:'Manutenção predial',dep:'Facilities',sla:24,aprova:false,desc:'Ar-condicionado, elétrica, mobiliário'},
+ {id:'decl',nome:'Declaração ou documento',dep:'RH',sla:24,aprova:false,desc:'Declarações, férias e holerites'},
+ {id:'contr',nome:'Análise de contrato',dep:'Jurídico',sla:72,aprova:true,desc:'Contratos com clientes e fornecedores'}];
+const tp=id=>TYPES.find(t=>t.id===id);
+let seq=1047;
+const mk=(id,tipo,titulo,sol,status,abH,prazoH,extra={})=>({id:'SOL-2026-'+id,tipo,titulo,sol,status,aberta:new Date(NOW-abH*H),prazo:new Date(+NOW+prazoH*H),valor:extra.valor||0,atendente:extra.at||null,etapa:extra.etapa||1,desc:extra.desc||'',just:extra.just||'',centro:extra.centro||'CC-210 Comercial',hist:extra.hist||[[new Date(NOW-abH*H),sol,'Solicitação aberta']],msgs:extra.msgs||[],nota:extra.nota||0,prev:null});
+const DB=[
+ mk('1046','acesso','Acesso ao CRM para nova vendedora','Marina Costa','Aguardando aprovação',3,13,{desc:'Liberar perfil de vendas no CRM para Ana Souza, que inicia na segunda.',just:'Novo membro da equipe comercial.'}),
+ mk('1044','compra','Compra de 3 monitores 27"','Marina Costa','Aguardando aprovação',20,20,{valor:6200,desc:'Monitores para a sala de propostas.',just:'Equipamentos atuais com defeito.'}),
+ mk('1041','reemb','Reembolso de viagem a Campinas','Marina Costa','Em atendimento',30,-6,{valor:486.9,at:'Rafael Lima',desc:'Hotel e combustível da visita ao cliente Vértice.',hist:[[new Date(NOW-30*H),'Marina Costa','Solicitação aberta'],[new Date(NOW-26*H),'Carlos Mendes','Aprovada pelo gestor'],[new Date(NOW-8*H),'Rafael Lima','Atendimento iniciado']]}),
+ mk('1039','equip','Notebook não liga','Marina Costa','Concluída',72,-48,{at:'Rafael Lima',desc:'Notebook da sala 3 não liga após atualização.',hist:[[new Date(NOW-72*H),'Marina Costa','Solicitação aberta'],[new Date(NOW-70*H),'Rafael Lima','Atendimento iniciado'],[new Date(NOW-66*H),'Rafael Lima','Concluída: fonte substituída']]}),
+ mk('1045','equip','Impressora do 2º andar sem toner','Pedro Alves','Aberta',2,6,{centro:'CC-130 Logística',desc:'Impressora HP do corredor sem toner preto.'}),
+ mk('1043','acesso','VPN para trabalho remoto','Luana Dias','Aberta',9,7,{centro:'CC-410 Jurídico',desc:'Acesso VPN para home office às sextas.',hist:[[new Date(NOW-9*H),'Luana Dias','Solicitação aberta'],[new Date(NOW-7*H),'Carlos Mendes','Aprovada pelo gestor']]}),
+ mk('1040','equip','Instalar Power BI','Tiago Ramos','Aguardando informação',28,-4,{centro:'CC-300 Financeiro',at:'Rafael Lima',desc:'Instalar Power BI Desktop.',msgs:[['Rafael Lima','Precisa da versão Pro ou a gratuita atende?']]}),
+ mk('1042','manut','Ar-condicionado da sala 4','Bruno Teles','Em atendimento',22,2,{centro:'CC-130 Logística',at:'Sérgio Melo',desc:'Ar-condicionado pingando água.'}),
+ mk('1038','decl','Declaração de vínculo','Pedro Alves','Concluída',50,-26,{centro:'CC-130 Logística',at:'Aline Prado'}),
+ mk('1037','contr','Contrato com fornecedor Linx','Luana Dias','Recusada',60,12,{centro:'CC-410 Jurídico',hist:[[new Date(NOW-60*H),'Luana Dias','Solicitação aberta'],[new Date(NOW-55*H),'Carlos Mendes','Recusada: falta a proposta comercial anexada']]})];
+const S={logged:false,role:'sol',view:'minhas',sel:null,step:1,type:null,form:{},err:{},files:[],fileErr:'',filter:'todas',dept:'TI',modal:null,last:null};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const money=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const active=r=>!['Concluída','Recusada','Rascunho'].includes(r.status);
+const late=r=>active(r)&&r.prazo<NOW;
+const dueTxt=r=>{if(!active(r))return '';const h=Math.round((r.prazo-NOW)/H);if(h<0)return 'Atrasado há '+(-h)+' h';if(h<24)return 'Vence em '+h+' h';return 'Vence em '+Math.round(h/24)+' dias'};
+const chip=s=>`<span class="chip s-${s.replace(/ /g,'-')}">${s}</span>`;
+const find=id=>DB.find(r=>r.id===id);
+function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.getElementById('toasts').appendChild(el);setTimeout(()=>el.remove(),3800)}
+function log(r,txt,who){r.hist.push([new Date(),who||USERS[S.role],txt])}
+const pending=()=>DB.filter(r=>r.status==='Aguardando aprovação');
+function navItems(){
+ const p=pending().length;
+ return {sol:[['minhas','Minhas solicitações'],['nova','Nova solicitação']],
+  ges:[['aprov','Aprovações pendentes',p],['painel','Painel de indicadores']],
+  ate:[['fila','Fila do departamento']],
+  coo:[['painel','Painel de indicadores'],['fila','Fila do departamento']]}[S.role];
+}
+function itemRow(r,act){return `<button class="item ${S.sel===r.id?'sel':''}" data-a="${act}" data-id="${r.id}"><div><strong>${esc(r.titulo)}</strong><br><small>${r.id} · ${esc(tp(r.tipo).nome)} · ${esc(tp(r.tipo).dep)}${S.role!=='sol'?' · '+esc(r.sol):''}</small></div><div class="r">${chip(r.status)}<span class="due ${late(r)?'late':''}">${dueTxt(r)}</span></div></button>`}
+function vMinhas(){
+ const mine=DB.filter(r=>r.sol===USERS.sol);
+ const F={todas:()=>true,andamento:active,concl:r=>!active(r)&&r.status!=='Rascunho',rasc:r=>r.status==='Rascunho'};
+ const list=mine.filter(F[S.filter]);
+ return `<div class="head"><div><h1>Minhas solicitações</h1><p class="sub">${mine.filter(active).length} em andamento · acompanhe status e prazos em tempo real</p></div><button class="btn pri" data-a="nav" data-v="nova">+ Nova solicitação</button></div>
+ <div class="tabs">${[['todas','Todas'],['andamento','Em andamento'],['concl','Finalizadas'],['rasc','Rascunhos']].map(([k,l])=>`<button class="${S.filter===k?'on':''}" data-a="filter" data-v="${k}">${l}</button>`).join('')}</div>
+ <div class="list">${list.length?list.map(r=>itemRow(r,'open')).join(''):'<div class="empty">Nenhuma solicitação neste filtro.</div>'}</div>`}
+function vNova(){
+ if(S.step===1)return `<div class="head"><div><h1>Nova solicitação</h1><p class="sub">Passo 1 de 2 · escolha o tipo de pedido</p></div></div>
+ <div class="types">${TYPES.map(t=>`<button class="type" data-a="pick" data-v="${t.id}"><span class="dep">${t.dep}</span><strong>${t.nome}</strong><small>${t.desc}</small><small>Prazo: ${t.sla} h${t.aprova?' · exige aprovação':''}</small></button>`).join('')}</div>`;
+ const t=tp(S.type),f=S.form,e=S.err;
+ const fld=(id,lab,html)=>`<div class="${e[id]?'err':''}"><label for="${id}">${lab} <em>*</em></label>${html}${e[id]?`<div class="msg">${e[id]}</div>`:''}</div>`;
+ return `<div class="head"><div><h1>${t.nome}</h1><p class="sub">Passo 2 de 2 · ${t.dep} · prazo de atendimento ${t.sla} h${t.aprova?' · requer aprovação do gestor':''}</p></div><button class="btn" data-a="back">Trocar tipo</button></div>
+ ${Object.keys(e).length?'<div class="banner">Preencha os campos obrigatórios destacados.</div>':''}
+ <form id="f" novalidate>
+ <div class="pre">Solicitante: <b>${USERS.sol}</b> · Comercial · Gestor: Carlos Mendes · dados do login corporativo</div>
+ ${fld('titulo','Título',`<input type="text" id="titulo" value="${esc(f.titulo||'')}" placeholder="Resuma o pedido em uma frase">`)}
+ ${fld('desc','Descrição',`<textarea id="desc">${esc(f.desc||'')}</textarea>`)}
+ ${fld('just','Justificativa',`<textarea id="just">${esc(f.just||'')}</textarea>`)}
+ <div class="two">${fld('centro','Centro de custo',`<select id="centro">${['','CC-210 Comercial','CC-130 Logística','CC-300 Financeiro','CC-410 Jurídico'].map(c=>`<option ${f.centro===c?'selected':''} value="${c}">${c||'Selecione'}</option>`).join('')}</select>`)}
+ <div><label for="prio">Prioridade</label><select id="prio">${['Baixa','Média','Alta','Urgente'].map(p=>`<option ${(f.prio||'Média')===p?'selected':''}>${p}</option>`).join('')}</select></div></div>
+ ${t.valor?fld('valor','Valor estimado (R$)',`<input type="number" id="valor" min="0" step="0.01" value="${esc(f.valor||'')}">`):''}
+ <div><label for="anexo">Anexos <span style="font-weight:400;color:var(--muted)">PDF, imagem ou planilha até 10 MB</span></label><input type="file" id="anexo" multiple>${S.fileErr?`<div class="msg">${esc(S.fileErr)}</div>`:''}${S.files.length?`<div class="sub">Anexos: ${S.files.map(esc).join(', ')}</div>`:''}</div>
+ <div class="row"><button class="btn pri" type="submit">Enviar solicitação</button><button class="btn" type="button" data-a="draft">Salvar rascunho</button></div>
+ </form>`}
+function vConfirm(){const r=find(S.last);return `<div class="ok card"><div class="tick"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#00463c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="sub">Solicitação registrada</p><div class="big">${r.id}</div><p>${chip(r.status)}</p><p>${r.status==='Aguardando aprovação'?'Enviada para aprovação de <b>Carlos Mendes</b>. Você será notificada da decisão.':'Encaminhada à fila de <b>'+tp(r.tipo).dep+'</b>.'}<br>Prazo previsto: <b>${fmt(r.prazo)}</b></p><div class="row" style="justify-content:center"><button class="btn pri" data-a="open" data-id="${r.id}">Acompanhar pedido</button><button class="btn" data-a="nav" data-v="minhas">Minhas solicitações</button></div></div>`}
+function detail(r){
+ const t=tp(r.tipo),R=S.role;let acts='';
+ if(R==='ges'&&r.status==='Aguardando aprovação')acts=`<button class="btn pri" data-a="approve">Aprovar</button><button class="btn bad" data-a="modal" data-v="reject">Recusar</button><button class="btn" data-a="modal" data-v="ask">Pedir informações</button>`;
+ if((R==='ate'||R==='coo')&&active(r)&&r.status!=='Aguardando aprovação'){acts=!r.atendente||r.status==='Aberta'?`<button class="btn pri" data-a="assume">Assumir pedido</button>`:`<button class="btn pri" data-a="modal" data-v="conclude">Concluir atendimento</button>${r.status!=='Aguardando informação'?'<button class="btn" data-a="modal" data-v="ask">Pedir informações</button>':''}`}
+ let rate='';
+ if(R==='sol'&&r.status==='Concluída')rate=`<div class="card" style="margin-top:14px"><h2>Avalie o atendimento</h2><p class="sub">O problema foi resolvido?</p><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${n<=r.nota?'on':''}" data-a="rate" data-v="${n}" aria-label="${n} estrelas">★</button>`).join('')}</div><button class="btn" data-a="reopen">Não resolveu, reabrir</button></div>`;
+ const canMsg=active(r);
+ return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center">${chip(r.status)}<span class="due ${late(r)?'late':''}">${dueTxt(r)}</span></div>
+ <h2 style="margin-top:10px">${esc(r.titulo)}</h2>
+ <div class="meta"><div><span>Número</span>${r.id}</div><div><span>Tipo</span>${t.nome}</div><div><span>Departamento</span>${t.dep}</div><div><span>Solicitante</span>${esc(r.sol)}</div><div><span>Centro de custo</span>${esc(r.centro)}</div><div><span>Prazo (SLA)</span>${fmt(r.prazo)}</div>${r.valor?`<div><span>Valor</span>${money(r.valor)}</div>`:''}<div><span>Atendente</span>${esc(r.atendente||'—')}</div>${r.status==='Aguardando aprovação'&&r.etapa===2?'<div><span>Etapa</span>Financeiro (alçada)</div>':''}</div>
+ ${r.desc?`<p style="margin:0 0 6px">${esc(r.desc)}</p>`:''}${r.just?`<p class="sub" style="margin:0">Justificativa: ${esc(r.just)}</p>`:''}
+ ${acts?`<div class="row" style="margin-top:14px">${acts}</div>`:''}</div>
+ <div class="two" style="margin-top:14px"><div class="card"><h2>Histórico</h2><ul class="tl">${r.hist.slice().reverse().map(h=>`<li>${esc(h[2])}<br><small>${fmt(h[0])} · ${esc(h[1])}</small></li>`).join('')}</ul></div>
+ <div class="card"><h2>Mensagens</h2><div class="chat">${r.msgs.length?r.msgs.map(m=>`<div class="bub ${m[0]===USERS[R]?'me':''}"><small>${esc(m[0])}</small>${esc(m[1])}</div>`).join(''):'<p class="sub">Nenhuma mensagem ainda.</p>'}</div>
+ ${canMsg?`<form id="chat" style="gap:8px"><label for="txt" style="margin:0">${r.status==='Aguardando informação'&&R==='sol'?'Responda para retomar o pedido':'Nova mensagem'}</label><textarea id="txt" style="min-height:60px"></textarea><div><button class="btn pri" type="submit">Enviar</button></div></form>`:''}</div></div>${rate}`}
+function vDet(){const r=find(S.sel);return `<div class="head"><div><button class="btn" data-a="nav" data-v="minhas">← Voltar</button></div></div>${detail(r)}`}
+function vQueue(title,sub,list,act){
+ const r=S.sel&&list.find(x=>x.id===S.sel)?find(S.sel):list[0];if(r)S.sel=r.id;
+ return `<div class="head"><div><h1>${title}</h1><p class="sub">${sub}</p></div>${S.view==='fila'?`<div><label for="dept">Departamento</label><select id="dept">${['TI','Compras','Financeiro','Facilities','RH','Jurídico'].map(d=>`<option ${S.dept===d?'selected':''}>${d}</option>`).join('')}</select></div>`:''}</div>
+ <div class="split"><div class="list">${list.length?list.map(x=>itemRow(x,'sel')).join(''):'<div class="empty">Nada pendente aqui.</div>'}</div><div>${r?detail(r):''}</div></div>`}
+function vAprov(){const l=pending();return vQueue('Aprovações pendentes',l.length+' pedidos da sua equipe aguardando decisão, ordenados pelo prazo',l.sort((a,b)=>a.prazo-b.prazo))}
+function vFila(){const l=DB.filter(r=>tp(r.tipo).dep===S.dept&&active(r)&&r.status!=='Aguardando aprovação').sort((a,b)=>a.prazo-b.prazo);return vQueue('Fila do departamento',l.length+' pedidos ativos · '+l.filter(late).length+' atrasados',l)}
+function vPainel(){
+ const act=DB.filter(active),lt=act.filter(late),deps=['TI','Compras','Financeiro','Facilities','RH','Jurídico'];
+ const max=Math.max(1,...deps.map(d=>DB.filter(r=>tp(r.tipo).dep===d).length));
+ const pct=act.length?Math.round(100*(act.length-lt.length)/act.length):100;
+ return `<div class="head"><div><h1>${pct}% dos pedidos ativos estão no prazo</h1><p class="sub">Painel de indicadores · atualizado em ${fmt(NOW)}</p></div></div>
+ <div class="kpis"><div class="kpi"><b>${DB.length}</b><span>Solicitações no mês</span></div><div class="kpi"><b>${act.length}</b><span>Em andamento</span></div><div class="kpi"><b style="color:var(--coral)">${lt.length}</b><span>Fora do prazo (SLA)</span></div><div class="kpi"><b>2,8 dias</b><span>Tempo médio de atendimento<br>antes: 6,5 dias</span></div></div>
+ <div class="two"><div class="card"><h2>Volume por departamento</h2><p class="sub">Barra em coral = possui pedido atrasado</p><div class="bars" style="margin-top:12px">${deps.map(d=>{const n=DB.filter(r=>tp(r.tipo).dep===d).length,l=DB.some(r=>tp(r.tipo).dep===d&&late(r));return `<div class="bar"><span>${d}</span><i class="${l?'l':''}" style="width:${Math.max(4,100*n/max)}%"></i><em>${n}</em></div>`}).join('')}</div></div>
+ <div class="card"><h2>Alertas de prazo</h2><div class="list" style="margin-top:12px">${act.filter(r=>r.prazo-NOW<8*H).sort((a,b)=>a.prazo-b.prazo).map(r=>itemRow(r,'goq')).join('')||'<div class="empty">Sem alertas.</div>'}</div></div></div>`}
+function modal(){if(!S.modal)return '';const m={reject:['Recusar solicitação','Motivo da recusa','Recusar','bad'],ask:['Pedir informações','O que você precisa saber?','Enviar pedido',''],conclude:['Concluir atendimento','Descreva a solução','Concluir','pri']}[S.modal];
+ return `<div class="modal"><form class="card" id="mf"><h2>${m[0]}</h2><div class="${S.err.mtxt?'err':''}"><label for="mtxt">${m[1]} <em>*</em></label><textarea id="mtxt"></textarea>${S.err.mtxt?`<div class="msg">${S.err.mtxt}</div>`:''}</div><div class="row"><button class="btn ${m[3]}" type="submit">${m[2]}</button><button class="btn" type="button" data-a="close">Cancelar</button></div></form></div>`}
+function render(){
+ const app=document.getElementById('app');
+ if(!S.logged){app.innerHTML=`<div class="login"><div class="lbox"><div class="logo" style="color:var(--ink)"><i></i>SGPD</div><h1 style="margin:22px 0 8px">Solicitações internas em um só lugar</h1><p class="sub">Grupo Atlas Distribuição · acesso com a sua conta corporativa</p><button class="btn pri" style="width:100%;margin-top:22px" data-a="login">Entrar com login corporativo (SSO)</button><p class="note" style="padding:12px 0 0">Protótipo navegável de média fidelidade · dados de exemplo</p></div></div>`;return}
+ const views={minhas:vMinhas,nova:vNova,confirm:vConfirm,det:vDet,aprov:vAprov,fila:vFila,painel:vPainel};
+ const cur=S.view==='det'||S.view==='confirm'?'minhas':S.view;
+ app.innerHTML=`<header class="top"><div class="logo"><i></i>SGPD</div><div class="roles" role="group" aria-label="Perfil de demonstração">${ROLES.map(([k,l])=>`<button class="${S.role===k?'on':''}" data-a="role" data-v="${k}">${l}</button>`).join('')}</div><div class="who">${USERS[S.role]}</div></header>
+ <div class="shell"><nav>${navItems().map(([k,l,c])=>`<button class="${cur===k?'on':''}" data-a="nav" data-v="${k}">${l}${c?`<b>${c}</b>`:''}</button>`).join('')}<p class="note">Troque o perfil no topo para seguir o pedido do início ao fim. Dados de exemplo.</p></nav><main>${views[S.view]()}</main></div>${modal()}`;
+}
+const home={sol:'minhas',ges:'aprov',ate:'fila',coo:'painel'};
+function readForm(){['titulo','desc','just','centro','prio','valor'].forEach(k=>{const el=document.getElementById(k);if(el)S.form[k]=el.value})}
+function create(status){
+ const t=tp(S.type),f=S.form;const r=mk(String(seq++),t.id,f.titulo||'(sem título)',USERS.sol,status,0,t.sla,{valor:+f.valor||0,desc:f.desc,just:f.just,centro:f.centro||'CC-210 Comercial'});
+ r.aberta=new Date();r.prazo=new Date(+NOW+t.sla*H);r.hist=[[new Date(),USERS.sol,status==='Rascunho'?'Rascunho salvo':'Solicitação aberta'+(S.files.length?' com '+S.files.length+' anexo(s)':'')]];
+ if(status==='Aberta')r.hist.push([new Date(),'Sistema','Encaminhada à fila de '+t.dep]);
+ if(status==='Aguardando aprovação')r.hist.push([new Date(),'Sistema','Enviada para aprovação do gestor']);
+ DB.unshift(r);S.last=r.id;S.form={};S.files=[];S.err={};S.fileErr='';return r}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,r=S.sel&&find(S.sel);
+ if(a==='login'){S.logged=true;toast('Autenticado via SSO como '+USERS[S.role])}
+ else if(a==='role'){S.role=v;S.view=home[v];S.sel=null;S.modal=null}
+ else if(a==='nav'){S.view=v;S.sel=null;if(v==='nova'){S.step=1;S.err={}}}
+ else if(a==='filter')S.filter=v;
+ else if(a==='pick'){S.type=v;S.step=2;S.err={}}
+ else if(a==='back'){readForm();S.step=1}
+ else if(a==='draft'){readForm();create('Rascunho');S.view='minhas';S.filter='rasc';toast('Rascunho salvo em Minhas solicitações')}
+ else if(a==='open'){S.sel=b.dataset.id;S.view='det'}
+ else if(a==='sel')S.sel=b.dataset.id;
+ else if(a==='goq'){const x=find(b.dataset.id);S.dept=tp(x.tipo).dep;S.view='fila';S.sel=x.id}
+ else if(a==='approve'){if(r.tipo==='compra'&&r.valor>5000&&r.etapa===1){r.etapa=2;log(r,'Aprovada pelo gestor; acima da alçada, enviada ao Financeiro');toast('Aprovação registrada. Pedido enviado ao Financeiro (alçada).')}else{r.status='Em atendimento';log(r,'Aprovada'+(r.etapa===2?' pelo Financeiro':' pelo gestor'));log(r,'Encaminhada à fila de '+tp(r.tipo).dep,'Sistema');toast('Solicitação aprovada. '+r.sol+' foi notificado(a) por e-mail.')}S.sel=null}
+ else if(a==='modal'){S.modal=v;S.err={}}
+ else if(a==='close'){S.modal=null;S.err={}}
+ else if(a==='assume'){r.atendente=USERS[S.role];r.status='Em atendimento';log(r,'Atendimento iniciado');toast('Pedido assumido. Solicitante notificado.')}
+ else if(a==='rate'){r.nota=+v;log(r,'Atendimento avaliado com '+v+' estrela(s)');toast('Obrigado! Avaliação registrada.')}
+ else if(a==='reopen'){r.status='Em atendimento';r.prazo=new Date(+NOW+tp(r.tipo).sla*H);log(r,'Solicitação reaberta: problema não resolvido');toast('Pedido reaberto e devolvido ao atendente.')}
+ else return;
+ render();
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='dept'){S.dept=e.target.value;S.sel=null;render()}
+ if(e.target.id==='anexo'){readForm();S.fileErr='';const ok=/\.(pdf|png|jpe?g|xlsx?|csv)$/i;for(const f of e.target.files){if(!ok.test(f.name)||f.size>10*1024*1024){S.fileErr='Arquivo inválido: use PDF, imagem ou planilha de até 10 MB ('+f.name+')'}else S.files.push(f.name)}render()}
+});
+document.addEventListener('submit',e=>{
+ e.preventDefault();const id=e.target.id,r=S.sel&&find(S.sel);
+ if(id==='f'){readForm();const f=S.form,t=tp(S.type),er={};
+  if(!f.titulo?.trim())er.titulo='Informe um título.';if(!f.desc?.trim())er.desc='Descreva o pedido.';if(!f.just?.trim())er.just='Informe a justificativa.';if(!f.centro)er.centro='Selecione o centro de custo.';if(t.valor&&!(+f.valor>0))er.valor='Informe o valor.';
+  S.err=er;if(!Object.keys(er).length){const n=create(t.aprova?'Aguardando aprovação':'Aberta');S.view='confirm';toast('Confirmação enviada por e-mail para '+USERS.sol)}}
+ else if(id==='chat'){const txt=document.getElementById('txt').value.trim();if(!txt)return;r.msgs.push([USERS[S.role],txt]);
+  if(r.status==='Aguardando informação'&&S.role==='sol'){r.status=r.prev||'Em atendimento';log(r,'Informações complementares enviadas');toast('Informações enviadas. O pedido voltou para '+r.status+'.')}else toast('Mensagem enviada')}
+ else if(id==='mf'){const txt=document.getElementById('mtxt').value.trim();if(!txt){S.err={mtxt:S.modal==='reject'?'Informe o motivo da recusa.':'Campo obrigatório.'};render();return}
+  if(S.modal==='reject'){r.status='Recusada';log(r,'Recusada: '+txt);toast('Solicitação recusada. Motivo enviado ao solicitante.');S.sel=null}
+  if(S.modal==='ask'){r.prev=r.status;r.status='Aguardando informação';r.msgs.push([USERS[S.role],txt]);log(r,'Pedido de informação enviado (SLA pausado)');toast('Pedido de informação enviado ao solicitante.')}
+  if(S.modal==='conclude'){r.status='Concluída';log(r,'Concluída: '+txt);toast('Atendimento concluído. Solicitante convidado a avaliar.')}
+  S.modal=null;S.err={}}
+ render();
+});
+render();
+}
+</script>
+</body>
+</html>
